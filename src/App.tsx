@@ -13,11 +13,12 @@ import { api, getStoredToken, setStoredToken } from './api.js';
 import { AuthModal } from './components/AuthModal.js';
 import { EvalRunnerView } from './components/EvalRunnerView.js';
 import {
+  ChiralBrandMark,
+  CornerBrackets,
   GraphIcon,
   KeyIcon,
   LogsIcon,
   PlayIcon,
-  ShieldIcon,
   UserIcon,
 } from './components/Icons.js';
 import { LogsView } from './components/LogsView.js';
@@ -25,6 +26,13 @@ import { OverviewView } from './components/OverviewView.js';
 import { PqcVerifierView } from './components/PqcVerifierView.js';
 
 type ActiveTab = 'overview' | 'eval' | 'logs' | 'verifier';
+
+const NAV_ITEMS: Array<{ id: ActiveTab; label: string; icon: React.ReactNode }> = [
+  { id: 'overview', label: 'Overview', icon: <GraphIcon size={14} /> },
+  { id: 'eval', label: 'Run Eval', icon: <PlayIcon size={13} /> },
+  { id: 'logs', label: 'Adversarial Logs', icon: <LogsIcon size={14} /> },
+  { id: 'verifier', label: 'PQC Verifier', icon: <KeyIcon size={14} /> },
+];
 
 export const App: React.FC = () => {
   const [tab, setTab] = useState<ActiveTab>('overview');
@@ -105,43 +113,30 @@ export const App: React.FC = () => {
         <div className="topbar-inner">
           <div className="brand">
             <div className="brand-mark">
-              <ShieldIcon size={16} />
+              <ChiralBrandMark size={18} />
             </div>
             <div className="brand-title">
-              <span>AI-Render</span>
-              <span className="brand-version">v2.0</span>
+              <span className="brand-wordmark">AI-RENDER</span>
+              <span className="brand-version">V2.0 // CNSA 2.0</span>
             </div>
           </div>
 
           <nav className="nav-tabs" aria-label="Workbench views">
-            <button
-              type="button"
-              className={`nav-tab ${tab === 'overview' ? 'active' : ''}`}
-              onClick={() => setTab('overview')}
-            >
-              <GraphIcon size={15} /> Overview
-            </button>
-            <button
-              type="button"
-              className={`nav-tab ${tab === 'eval' ? 'active' : ''}`}
-              onClick={() => setTab('eval')}
-            >
-              <PlayIcon size={14} /> Run Red-Team Eval
-            </button>
-            <button
-              type="button"
-              className={`nav-tab ${tab === 'logs' ? 'active' : ''}`}
-              onClick={() => setTab('logs')}
-            >
-              <LogsIcon size={15} /> Adversarial Logs
-            </button>
-            <button
-              type="button"
-              className={`nav-tab ${tab === 'verifier' ? 'active' : ''}`}
-              onClick={() => setTab('verifier')}
-            >
-              <KeyIcon size={15} /> PQC Bundle Verifier
-            </button>
+            {NAV_ITEMS.map((item) => {
+              const isOn = tab === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  className={`chip ${isOn ? 'on has-brackets' : ''}`}
+                  onClick={() => setTab(item.id)}
+                >
+                  {isOn && <CornerBrackets />}
+                  {item.icon}
+                  <span>{item.label}</span>
+                </button>
+              );
+            })}
           </nav>
 
           <div className="topbar-right">
@@ -151,9 +146,11 @@ export const App: React.FC = () => {
                 title={`CNSA 2.0 Signer: ${health.pqc.algorithm} (${health.pqc.standard}) + ${health.pqc.hashAlgorithm}`}
               >
                 <span className="pqc-dot" />
-                <span>{health.pqc.algorithm}</span>
-                <span style={{ color: 'var(--text-muted)' }}>·</span>
-                <span>{health.pqc.keyFingerprint.slice(0, 10)}</span>
+                <span style={{ color: 'var(--ink-2)' }}>{health.pqc.algorithm}</span>
+                <span style={{ color: 'var(--faint)' }}>//</span>
+                <span style={{ color: 'var(--azure-mid)' }}>
+                  {health.pqc.keyFingerprint.slice(0, 10)}
+                </span>
               </div>
             )}
 
@@ -161,7 +158,7 @@ export const App: React.FC = () => {
               <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                 <span className="badge" title={user.email}>
                   <UserIcon size={12} />
-                  {user.name} · <strong style={{ color: 'var(--accent)' }}>{user.role}</strong>
+                  {user.name} // <strong style={{ color: 'var(--azure)' }}>{user.role}</strong>
                 </span>
                 <button type="button" className="btn btn-sm" onClick={handleLogout}>
                   Sign Out
@@ -170,12 +167,20 @@ export const App: React.FC = () => {
             ) : (
               <button
                 type="button"
-                className="btn btn-primary btn-sm"
+                className="btn btn-primary btn-sm has-brackets"
                 onClick={() => setShowAuthModal(true)}
               >
+                <CornerBrackets />
                 <UserIcon size={13} /> Sign In
               </button>
             )}
+          </div>
+        </div>
+
+        <div className="topbar-hairline-wrap">
+          <div className="topbar-hairline">
+            <span className="nub-l" aria-hidden="true" />
+            <span className="nub-r" aria-hidden="true" />
           </div>
         </div>
       </header>

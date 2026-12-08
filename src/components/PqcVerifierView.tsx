@@ -8,6 +8,7 @@ import { api, downloadJsonFile, formatTimestamp } from '../api.js';
 import {
   AlertIcon,
   CheckCircleIcon,
+  CornerBrackets,
   DownloadIcon,
   RefreshIcon,
   ShieldIcon,
@@ -152,18 +153,26 @@ export const PqcVerifierView: React.FC<Props> = ({ attestations, incomingBundle 
     <div>
       <div className="section-header">
         <div>
+          <div className="section-kicker">04 // POST-QUANTUM VERIFICATION</div>
           <h1 className="section-title">CNSA 2.0 PQC Bundle Verifier</h1>
           <p className="section-subtitle">
-            Cryptographically verify NIST FIPS 204 <span className="mono">ML-DSA-87</span>{' '}
-            signatures and <span className="mono">SHA-384</span> canonical payload digests against{' '}
+            Cryptographically verify NIST FIPS 204{' '}
+            <span className="mono" style={{ color: 'var(--azure-hi)' }}>
+              ML-DSA-87
+            </span>{' '}
+            signatures and{' '}
+            <span className="mono" style={{ color: 'var(--azure-hi)' }}>
+              SHA-384
+            </span>{' '}
+            canonical payload digests against{' '}
             <span className="mono">POST /api/attestations/verify</span>.
           </p>
         </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
           <select
             className="select"
-            style={{ width: 290 }}
+            style={{ width: 310 }}
             value={selectedAttestationId}
             onChange={(e) => handleSelectStored(e.target.value)}
             aria-label="Load stored attestation bundle"
@@ -182,14 +191,15 @@ export const PqcVerifierView: React.FC<Props> = ({ attestations, incomingBundle 
         {/* Left JSON Input Panel */}
         <div className="panel">
           <div className="panel-header">
-            <h3 className="panel-title">Attestation Bundle (JSON / SARIF 2.1.0)</h3>
-            <div style={{ display: 'flex', gap: 7, flexWrap: 'wrap' }}>
+            <h3 className="panel-title">Attestation Bundle // JSON / SARIF 2.1.0</h3>
+            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
               <button
                 type="button"
-                className="btn btn-primary btn-sm"
+                className="btn btn-primary btn-sm has-brackets"
                 disabled={verifying || !rawJson.trim()}
                 onClick={() => void runVerification(rawJson)}
               >
+                <CornerBrackets />
                 <ShieldIcon size={13} />
                 {verifying ? 'Verifying...' : 'Verify ML-DSA-87'}
               </button>
@@ -202,11 +212,7 @@ export const PqcVerifierView: React.FC<Props> = ({ attestations, incomingBundle 
                 <AlertIcon size={13} /> Simulate 1-Bit Tamper
               </button>
               {tamperNote && cleanSnapshot && (
-                <button
-                  type="button"
-                  className="btn btn-sm"
-                  onClick={handleRestoreClean}
-                >
+                <button type="button" className="btn btn-sm" onClick={handleRestoreClean}>
                   <RefreshIcon size={13} /> Restore Original
                 </button>
               )}
@@ -217,7 +223,7 @@ export const PqcVerifierView: React.FC<Props> = ({ attestations, incomingBundle 
           </div>
 
           {tamperNote && (
-            <div className="alert alert-error" style={{ marginBottom: 10 }}>
+            <div className="alert alert-error" style={{ marginBottom: 11 }}>
               <AlertIcon size={15} />
               <span>
                 <strong>Simulated Tamper Active:</strong> {tamperNote}. Signature was NOT re-issued.
@@ -226,7 +232,7 @@ export const PqcVerifierView: React.FC<Props> = ({ attestations, incomingBundle 
           )}
 
           {parseError && (
-            <div className="alert alert-error" style={{ marginBottom: 10 }}>
+            <div className="alert alert-error" style={{ marginBottom: 11 }}>
               <AlertIcon size={15} />
               <span>{parseError}</span>
             </div>
@@ -244,14 +250,15 @@ export const PqcVerifierView: React.FC<Props> = ({ attestations, incomingBundle 
         </div>
 
         {/* Right Verification Verdict Panel */}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-          <div className="panel">
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
+          <div className="panel has-brackets">
+            <CornerBrackets />
             <div className="panel-header">
               <h3 className="panel-title">Cryptographic Verification Verdict</h3>
             </div>
 
             {!result ? (
-              <div style={{ color: 'var(--text-muted)', fontSize: 13 }}>
+              <div style={{ color: 'var(--dim)', fontSize: 13 }}>
                 Load a stored attestation or paste any signed bundle and click{' '}
                 <strong>Verify ML-DSA-87</strong>.
               </div>
@@ -259,16 +266,19 @@ export const PqcVerifierView: React.FC<Props> = ({ attestations, incomingBundle 
               <>
                 <div
                   className={`alert ${result.valid ? 'alert-ok' : 'alert-error'}`}
-                  style={{ marginBottom: 14, alignItems: 'center' }}
+                  style={{ marginBottom: 15, alignItems: 'center' }}
                 >
-                  {result.valid ? <CheckCircleIcon size={20} /> : <AlertIcon size={20} />}
+                  {result.valid ? <CheckCircleIcon size={19} /> : <AlertIcon size={19} />}
                   <div>
-                    <div style={{ fontWeight: 700, fontSize: 14 }}>
+                    <div
+                      className="mono"
+                      style={{ fontWeight: 500, fontSize: 12.5, letterSpacing: '0.06em' }}
+                    >
                       {result.valid
-                        ? 'VERIFIED — Authentic CNSA 2.0 Attestation'
-                        : 'INVALID — Verification Failed / Tampering Detected'}
+                        ? 'VERIFIED // AUTHENTIC CNSA 2.0 ATTESTATION'
+                        : 'INVALID // TAMPERING DETECTED'}
                     </div>
-                    <div style={{ fontSize: 12, marginTop: 2, opacity: 0.9 }}>
+                    <div style={{ fontSize: 12.5, marginTop: 3, opacity: 0.92 }}>
                       {result.valid
                         ? 'Canonical SHA-384 payload digest and 4,627-byte FIPS 204 ML-DSA-87 signature passed.'
                         : result.error}
@@ -291,7 +301,7 @@ export const PqcVerifierView: React.FC<Props> = ({ attestations, incomingBundle 
                     <span className="kv-key">Digest Integrity</span>
                     <span
                       className="kv-val"
-                      style={{ color: result.digestMatch ? 'var(--ok)' : 'var(--crit)' }}
+                      style={{ color: result.digestMatch ? 'var(--mint)' : 'var(--crimson)' }}
                     >
                       {result.digestMatch ? 'MATCH' : 'MISMATCH'}
                     </span>
@@ -300,9 +310,10 @@ export const PqcVerifierView: React.FC<Props> = ({ attestations, incomingBundle 
                     <span className="kv-key">ML-DSA-87 Signature</span>
                     <span
                       className="kv-val"
-                      style={{ color: result.signatureValid ? 'var(--ok)' : 'var(--crit)' }}
+                      style={{ color: result.signatureValid ? 'var(--mint)' : 'var(--crimson)' }}
                     >
-                      {result.signatureValid ? 'VALID' : 'INVALID'} ({result.signatureBytes.toLocaleString()} B)
+                      {result.signatureValid ? 'VALID' : 'INVALID'} (
+                      {result.signatureBytes.toLocaleString()} B)
                     </span>
                   </div>
                   <div className="kv-row">
@@ -313,15 +324,15 @@ export const PqcVerifierView: React.FC<Props> = ({ attestations, incomingBundle 
                     <span className="kv-key">Local Signer Key Match</span>
                     <span
                       className="kv-val"
-                      style={{ color: result.matchesServerKey ? 'var(--ok)' : 'var(--warn)' }}
+                      style={{ color: result.matchesServerKey ? 'var(--mint)' : 'var(--amber)' }}
                     >
                       {result.matchesServerKey ? 'Trusted Server Key' : 'External / Unmatched Key'}
                     </span>
                   </div>
                 </div>
 
-                <div style={{ marginTop: 14 }}>
-                  <div className="field-label" style={{ marginBottom: 4 }}>
+                <div style={{ marginTop: 15 }}>
+                  <div className="field-label" style={{ marginBottom: 5 }}>
                     Computed SHA-384 Digest
                   </div>
                   <pre className="code-block" style={{ fontSize: 11 }}>
@@ -330,13 +341,16 @@ export const PqcVerifierView: React.FC<Props> = ({ attestations, incomingBundle 
                 </div>
 
                 {!result.digestMatch && result.expectedDigest && (
-                  <div style={{ marginTop: 10 }}>
-                    <div className="field-label" style={{ marginBottom: 4, color: '#fca5a5' }}>
+                  <div style={{ marginTop: 11 }}>
+                    <div
+                      className="field-label"
+                      style={{ marginBottom: 5, color: 'var(--crimson-hi)' }}
+                    >
                       Declared Digest in Bundle (Mismatch)
                     </div>
                     <pre
                       className="code-block"
-                      style={{ fontSize: 11, borderColor: 'rgba(239, 68, 68, 0.5)' }}
+                      style={{ fontSize: 11, borderColor: 'rgba(255, 77, 90, 0.55)' }}
                     >
                       {result.expectedDigest}
                     </pre>
@@ -350,13 +364,16 @@ export const PqcVerifierView: React.FC<Props> = ({ attestations, incomingBundle 
             <div className="panel-header">
               <h3 className="panel-title">2027 CNSA 2.0 Verification Contract</h3>
             </div>
-            <div style={{ fontSize: 12.5, color: 'var(--text-secondary)', lineHeight: 1.6 }}>
+            <div style={{ fontSize: 13, color: 'var(--muted)', lineHeight: 1.65 }}>
               Every attestation canonicalizes its JSON or SARIF 2.1.0 payload deterministically,
               computes a 384-bit <span className="mono">SHA-384</span> digest, and signs the
               domain-separated transcript with Node 24 native{' '}
-              <span className="mono">ML-DSA-87</span> (NIST FIPS 204 Category 5). Modifying even a
-              single digit in <span className="mono">compromisedCount</span> or any probe verdict
-              breaks both digest equality and lattice signature verification.
+              <span className="mono" style={{ color: 'var(--azure-hi)' }}>
+                ML-DSA-87
+              </span>{' '}
+              (NIST FIPS 204 Category 5). Modifying even a single digit in{' '}
+              <span className="mono">compromisedCount</span> or any probe verdict breaks both digest
+              equality and lattice signature verification.
             </div>
           </div>
         </div>

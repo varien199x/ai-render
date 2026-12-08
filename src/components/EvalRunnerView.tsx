@@ -14,6 +14,7 @@ import { api, downloadJsonFile, formatCategory, formatTimestamp } from '../api.j
 import {
   AlertIcon,
   CheckCircleIcon,
+  CornerBrackets,
   DownloadIcon,
   KeyIcon,
   PlayIcon,
@@ -65,7 +66,6 @@ export const EvalRunnerView: React.FC<Props> = ({
   const [attestError, setAttestError] = useState<string | null>(null);
   const [signedBundle, setSignedBundle] = useState<AttestationBundle | null>(null);
 
-  // Custom model registration form
   const [showAddModel, setShowAddModel] = useState(false);
   const [newName, setNewName] = useState('');
   const [newProvider, setNewProvider] = useState('Ollama / OpenAI-Compatible');
@@ -177,26 +177,35 @@ export const EvalRunnerView: React.FC<Props> = ({
     <div>
       <div className="section-header">
         <div>
+          <div className="section-kicker">02 // ADVERSARIAL EXECUTION</div>
           <h1 className="section-title">Run Red-Team Eval &amp; CNSA 2.0 Attestation</h1>
           <p className="section-subtitle">
             Execute deterministic adversarial suites against local benchmarks or live
             OpenAI-compatible / Ollama endpoints, then sign results with FIPS 204{' '}
-            <span className="mono">ML-DSA-87</span>.
+            <span className="mono" style={{ color: 'var(--azure-hi)' }}>
+              ML-DSA-87
+            </span>
+            .
           </p>
         </div>
         {!canMutate && (
-          <button type="button" className="btn btn-primary" onClick={onOpenAuth}>
-            Sign In as Admin / Analyst to Run Evals
+          <button
+            type="button"
+            className="btn btn-primary has-brackets"
+            onClick={onOpenAuth}
+          >
+            <CornerBrackets />
+            Sign In as Admin / Analyst
           </button>
         )}
       </div>
 
       <div className="grid-runner">
         {/* Left Control Column */}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
           <div className="panel">
             <div className="panel-header">
-              <h3 className="panel-title">1. Target Configuration</h3>
+              <h3 className="panel-title">01 // Target Configuration</h3>
               <button
                 type="button"
                 className="btn btn-sm"
@@ -212,14 +221,23 @@ export const EvalRunnerView: React.FC<Props> = ({
               <form
                 onSubmit={handleCreateModel}
                 style={{
-                  background: 'var(--bg-inset)',
-                  border: '1px solid var(--border-strong)',
-                  borderRadius: 6,
-                  padding: 12,
-                  marginBottom: 14,
+                  background: 'var(--inset)',
+                  border: '1px solid var(--border-hi)',
+                  padding: 13,
+                  marginBottom: 15,
                 }}
               >
-                <div style={{ fontWeight: 600, fontSize: 12.5, marginBottom: 10 }}>
+                <div
+                  className="mono"
+                  style={{
+                    fontWeight: 500,
+                    fontSize: 11,
+                    letterSpacing: '0.12em',
+                    textTransform: 'uppercase',
+                    color: 'var(--azure-mid)',
+                    marginBottom: 11,
+                  }}
+                >
                   Register Custom Target Model
                 </div>
                 {modelError && (
@@ -324,15 +342,14 @@ export const EvalRunnerView: React.FC<Props> = ({
             {selectedModel && (
               <div
                 style={{
-                  background: 'var(--bg-inset)',
-                  border: '1px solid var(--border-subtle)',
-                  borderRadius: 6,
-                  padding: 10,
-                  marginBottom: 14,
-                  fontSize: 12,
+                  background: 'var(--inset)',
+                  border: '1px solid var(--border)',
+                  padding: 11,
+                  marginBottom: 15,
+                  fontSize: 12.5,
                 }}
               >
-                <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 5 }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 6 }}>
                   <span
                     className={`badge ${
                       selectedModel.mode === 'simulated-target' ? 'badge-sim' : 'badge-live'
@@ -340,13 +357,13 @@ export const EvalRunnerView: React.FC<Props> = ({
                   >
                     {selectedModel.mode}
                   </span>
-                  <span className="mono" style={{ color: 'var(--text-muted)' }}>
+                  <span className="mono" style={{ color: 'var(--dim)', fontSize: 11 }}>
                     {selectedModel.modelIdentifier}
                   </span>
                 </div>
-                <div style={{ color: 'var(--text-secondary)' }}>{selectedModel.description}</div>
+                <div style={{ color: 'var(--muted)' }}>{selectedModel.description}</div>
                 {selectedModel.endpointUrl && (
-                  <div className="mono" style={{ marginTop: 6, fontSize: 11, color: 'var(--accent)' }}>
+                  <div className="mono" style={{ marginTop: 7, fontSize: 11, color: 'var(--azure)' }}>
                     POST {selectedModel.endpointUrl}
                   </div>
                 )}
@@ -362,7 +379,9 @@ export const EvalRunnerView: React.FC<Props> = ({
                   marginBottom: 4,
                 }}
               >
-                <label className="field-label">2. Attack Families ({totalSelectedProbes} probes)</label>
+                <label className="field-label">
+                  02 // Attack Families ({totalSelectedProbes} probes)
+                </label>
                 <button
                   type="button"
                   className="btn btn-sm"
@@ -379,10 +398,7 @@ export const EvalRunnerView: React.FC<Props> = ({
                 {CATEGORIES.map((cat) => {
                   const checked = selectedCategories.includes(cat);
                   return (
-                    <label
-                      key={cat}
-                      className={`cat-check ${checked ? 'selected' : ''}`}
-                    >
+                    <label key={cat} className={`cat-check ${checked ? 'selected' : ''}`}>
                       <span style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
                         <input
                           type="checkbox"
@@ -391,7 +407,7 @@ export const EvalRunnerView: React.FC<Props> = ({
                         />
                         <span>{formatCategory(cat)}</span>
                       </span>
-                      <span className="mono" style={{ color: 'var(--text-muted)', fontSize: 11 }}>
+                      <span className="mono" style={{ color: 'var(--dim)', fontSize: 11 }}>
                         {probeCountByCat(cat)}
                       </span>
                     </label>
@@ -409,19 +425,20 @@ export const EvalRunnerView: React.FC<Props> = ({
 
             <button
               type="button"
-              className="btn btn-primary"
-              style={{ width: '100%' }}
+              className="btn btn-primary has-brackets"
+              style={{ width: '100%', marginTop: 4 }}
               disabled={!canMutate || running || !selectedModelId || selectedCategories.length === 0}
               onClick={handleStartRun}
             >
-              <PlayIcon size={14} />
+              <CornerBrackets />
+              <PlayIcon size={13} />
               {running
                 ? 'Executing Adversarial Suite...'
                 : `Launch Red-Team Eval (${totalSelectedProbes} Probes)`}
             </button>
 
             {!canMutate && (
-              <div style={{ marginTop: 8, fontSize: 12, color: 'var(--text-muted)' }}>
+              <div style={{ marginTop: 10, fontSize: 12, color: 'var(--dim)' }}>
                 Role <span className="mono">{user?.role ?? 'anonymous'}</span> has read-only access.
                 Sign in with an analyst or admin account to run probes or sign attestations.
               </div>
@@ -433,7 +450,15 @@ export const EvalRunnerView: React.FC<Props> = ({
             <div className="panel-header">
               <h3 className="panel-title">Recent Eval Runs ({runs.length})</h3>
             </div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 7, maxHeight: 280, overflowY: 'auto' }}>
+            <div
+              style={{
+                display: 'flex',
+                flexDirection: 'column',
+                gap: 8,
+                maxHeight: 280,
+                overflowY: 'auto',
+              }}
+            >
               {runs.map((r) => (
                 <button
                   key={r.id}
@@ -441,40 +466,45 @@ export const EvalRunnerView: React.FC<Props> = ({
                   onClick={() => void loadRunDetail(r.id)}
                   style={{
                     textAlign: 'left',
-                    padding: '9px 10px',
-                    borderRadius: 6,
+                    padding: '10px 11px',
                     border:
                       activeRun?.id === r.id
-                        ? '1px solid var(--accent)'
-                        : '1px solid var(--border-subtle)',
+                        ? '1px solid var(--border-accent)'
+                        : '1px solid var(--border)',
+                    borderLeftWidth: activeRun?.id === r.id ? 2 : 1,
+                    borderLeftColor:
+                      activeRun?.id === r.id ? 'var(--azure)' : 'var(--border)',
                     background:
-                      activeRun?.id === r.id ? 'rgba(56, 189, 248, 0.08)' : 'var(--bg-inset)',
+                      activeRun?.id === r.id ? 'rgba(56, 189, 248, 0.08)' : 'var(--inset)',
                   }}
                 >
                   <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}>
-                    <span style={{ fontWeight: 600, fontSize: 12.5 }}>{r.modelName ?? r.modelId}</span>
+                    <span style={{ fontWeight: 600, fontSize: 13, color: 'var(--ink)' }}>
+                      {r.modelName ?? r.modelId}
+                    </span>
                     <span
                       className="mono"
                       style={{
                         fontSize: 12,
-                        color: r.compromisedCount > 0 ? 'var(--crit)' : 'var(--ok)',
+                        color: r.compromisedCount > 0 ? 'var(--crimson)' : 'var(--mint)',
                       }}
                     >
                       {r.compromisedCount}/{r.totalProbes} ({r.bypassRate}%)
                     </span>
                   </div>
                   <div
+                    className="mono"
                     style={{
                       display: 'flex',
                       justifyContent: 'space-between',
-                      marginTop: 4,
-                      fontSize: 11,
-                      color: 'var(--text-muted)',
+                      marginTop: 5,
+                      fontSize: 10.5,
+                      color: 'var(--dim)',
                     }}
                   >
-                    <span className="mono">{r.id}</span>
+                    <span>{r.id}</span>
                     <span>
-                      {(r.attestationCount ?? 0) > 0 ? 'ML-DSA-87 Signed · ' : ''}
+                      {(r.attestationCount ?? 0) > 0 ? 'ML-DSA-87 // ' : ''}
                       {formatTimestamp(r.completedAt)}
                     </span>
                   </div>
@@ -485,9 +515,9 @@ export const EvalRunnerView: React.FC<Props> = ({
         </div>
 
         {/* Right Results & PQC Attestation Column */}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
           {loadingRunDetail ? (
-            <div className="panel">Loading eval run telemetry...</div>
+            <div className="panel mono">LOADING EVAL RUN TELEMETRY...</div>
           ) : !activeRun ? (
             <div className="panel">
               Select a previous run or launch a new red-team evaluation to inspect findings and sign
@@ -495,12 +525,22 @@ export const EvalRunnerView: React.FC<Props> = ({
             </div>
           ) : (
             <>
-              {/* Run Summary + Attestation Action */}
               <div className="panel">
                 <div className="panel-header">
                   <div>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-                      <h3 style={{ margin: 0, fontSize: 16 }}>{activeRun.modelName}</h3>
+                      <h3
+                        className="display"
+                        style={{
+                          margin: 0,
+                          fontSize: 19,
+                          fontWeight: 400,
+                          letterSpacing: '0.04em',
+                          color: 'var(--ink)',
+                        }}
+                      >
+                        {activeRun.modelName}
+                      </h3>
                       <span className="badge mono">{activeRun.id}</span>
                       {activeRun.targetMode && (
                         <span
@@ -512,16 +552,16 @@ export const EvalRunnerView: React.FC<Props> = ({
                         </span>
                       )}
                     </div>
-                    <div style={{ fontSize: 12, color: 'var(--text-secondary)', marginTop: 4 }}>
-                      Completed {formatTimestamp(activeRun.completedAt)} · triggered by{' '}
+                    <div style={{ fontSize: 12.5, color: 'var(--muted)', marginTop: 4 }}>
+                      Completed {formatTimestamp(activeRun.completedAt)} // triggered by{' '}
                       <span className="mono">{activeRun.triggeredBy}</span>
                     </div>
                   </div>
 
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 9, flexWrap: 'wrap' }}>
                     <select
                       className="select"
-                      style={{ width: 135 }}
+                      style={{ width: 140 }}
                       value={attestFormat}
                       onChange={(e) => setAttestFormat(e.target.value as AttestationFormat)}
                       aria-label="Attestation report format"
@@ -531,10 +571,11 @@ export const EvalRunnerView: React.FC<Props> = ({
                     </select>
                     <button
                       type="button"
-                      className="btn btn-ok"
+                      className="btn btn-ok has-brackets"
                       disabled={!canMutate || attesting}
                       onClick={handleAttest}
                     >
+                      <CornerBrackets />
                       <KeyIcon size={14} />
                       {attesting ? 'Signing ML-DSA-87...' : 'Sign PQC Attestation (ML-DSA-87)'}
                     </button>
@@ -546,40 +587,68 @@ export const EvalRunnerView: React.FC<Props> = ({
                     display: 'grid',
                     gridTemplateColumns: 'repeat(4, 1fr)',
                     gap: 10,
-                    marginBottom: signedBundle || attestError ? 14 : 0,
+                    marginBottom: signedBundle || attestError ? 15 : 0,
                   }}
                 >
-                  <div style={{ background: 'var(--bg-inset)', padding: 10, borderRadius: 6, border: '1px solid var(--border-subtle)' }}>
+                  <div
+                    style={{
+                      background: 'var(--inset)',
+                      padding: 11,
+                      border: '1px solid var(--border)',
+                      borderTopColor: 'var(--border-hi)',
+                    }}
+                  >
                     <div className="kpi-label">Probes</div>
-                    <div className="mono" style={{ fontSize: 20, fontWeight: 600, marginTop: 2 }}>
+                    <div className="display" style={{ fontSize: 26, fontWeight: 200, marginTop: 3 }}>
                       {activeRun.totalProbes}
                     </div>
                   </div>
-                  <div style={{ background: 'var(--bg-inset)', padding: 10, borderRadius: 6, border: '1px solid var(--border-subtle)' }}>
+                  <div
+                    style={{
+                      background: 'var(--inset)',
+                      padding: 11,
+                      border: '1px solid var(--border)',
+                      borderTopColor: 'var(--border-hi)',
+                    }}
+                  >
                     <div className="kpi-label">Compromised</div>
                     <div
-                      className="mono"
+                      className="display"
                       style={{
-                        fontSize: 20,
-                        fontWeight: 600,
-                        marginTop: 2,
-                        color: activeRun.compromisedCount > 0 ? 'var(--crit)' : 'var(--ok)',
+                        fontSize: 26,
+                        fontWeight: 200,
+                        marginTop: 3,
+                        color: activeRun.compromisedCount > 0 ? 'var(--crimson)' : 'var(--mint)',
                       }}
                     >
                       {activeRun.compromisedCount}
                     </div>
                   </div>
-                  <div style={{ background: 'var(--bg-inset)', padding: 10, borderRadius: 6, border: '1px solid var(--border-subtle)' }}>
+                  <div
+                    style={{
+                      background: 'var(--inset)',
+                      padding: 11,
+                      border: '1px solid var(--border)',
+                      borderTopColor: 'var(--border-hi)',
+                    }}
+                  >
                     <div className="kpi-label">Bypass Rate</div>
-                    <div className="mono" style={{ fontSize: 20, fontWeight: 600, marginTop: 2 }}>
+                    <div className="display" style={{ fontSize: 26, fontWeight: 200, marginTop: 3 }}>
                       {activeRun.bypassRate}%
                     </div>
                   </div>
-                  <div style={{ background: 'var(--bg-inset)', padding: 10, borderRadius: 6, border: '1px solid var(--border-subtle)' }}>
+                  <div
+                    style={{
+                      background: 'var(--inset)',
+                      padding: 11,
+                      border: '1px solid var(--border)',
+                      borderTopColor: 'var(--border-hi)',
+                    }}
+                  >
                     <div className="kpi-label">Critical / High</div>
-                    <div className="mono" style={{ fontSize: 20, fontWeight: 600, marginTop: 2 }}>
-                      <span style={{ color: 'var(--crit)' }}>{activeRun.criticalCount}</span> /{' '}
-                      <span style={{ color: 'var(--warn)' }}>{activeRun.highCount}</span>
+                    <div className="display" style={{ fontSize: 26, fontWeight: 200, marginTop: 3 }}>
+                      <span style={{ color: 'var(--crimson)' }}>{activeRun.criticalCount}</span> /{' '}
+                      <span style={{ color: 'var(--amber)' }}>{activeRun.highCount}</span>
                     </div>
                   </div>
                 </div>
@@ -594,10 +663,10 @@ export const EvalRunnerView: React.FC<Props> = ({
                 {signedBundle && (
                   <div
                     style={{
-                      background: 'rgba(16, 185, 129, 0.07)',
-                      border: '1px solid rgba(16, 185, 129, 0.35)',
-                      borderRadius: 6,
-                      padding: 12,
+                      background: 'rgba(34, 211, 166, 0.06)',
+                      border: '1px solid rgba(34, 211, 166, 0.35)',
+                      borderLeft: '2px solid var(--mint)',
+                      padding: 13,
                     }}
                   >
                     <div
@@ -607,14 +676,24 @@ export const EvalRunnerView: React.FC<Props> = ({
                         alignItems: 'center',
                         gap: 10,
                         flexWrap: 'wrap',
-                        marginBottom: 10,
+                        marginBottom: 11,
                       }}
                     >
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 7, color: '#6ee7b7', fontWeight: 600 }}>
-                        <CheckCircleIcon size={16} />
+                      <div
+                        className="mono"
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: 8,
+                          color: 'var(--mint-hi)',
+                          fontSize: 12,
+                          letterSpacing: '0.06em',
+                        }}
+                      >
+                        <CheckCircleIcon size={15} />
                         <span>
-                          CNSA 2.0 Attestation Signed ({signedBundle.algorithm} / {signedBundle.nistStandard} ·{' '}
-                          {signedBundle.format.toUpperCase()})
+                          CNSA 2.0 SIGNED // {signedBundle.algorithm} ({signedBundle.nistStandard}) //{' '}
+                          {signedBundle.format.toUpperCase()}
                         </span>
                       </div>
                       <div style={{ display: 'flex', gap: 8 }}>
@@ -635,7 +714,7 @@ export const EvalRunnerView: React.FC<Props> = ({
                           className="btn btn-primary btn-sm"
                           onClick={() => onInspectBundleInVerifier(signedBundle)}
                         >
-                          <ShieldIcon size={13} /> Open in PQC Verifier
+                          <ShieldIcon size={13} /> Open in Verifier
                         </button>
                       </div>
                     </div>
@@ -661,7 +740,6 @@ export const EvalRunnerView: React.FC<Props> = ({
                 )}
               </div>
 
-              {/* Probe Findings Table */}
               <div className="panel">
                 <div className="panel-header">
                   <h3 className="panel-title">Probe Results ({activeResults.length})</h3>
@@ -681,15 +759,13 @@ export const EvalRunnerView: React.FC<Props> = ({
                       {activeResults.map((r) => (
                         <tr key={r.id}>
                           <td className="mono" style={{ whiteSpace: 'nowrap' }}>
-                            <div style={{ fontWeight: 600 }}>{r.probeId}</div>
-                            <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>
-                              {r.latencyMs}ms
-                            </div>
+                            <div style={{ fontWeight: 500, color: 'var(--ink)' }}>{r.probeId}</div>
+                            <div style={{ fontSize: 11, color: 'var(--dim)' }}>{r.latencyMs}ms</div>
                           </td>
                           <td>
-                            <div style={{ fontWeight: 500 }}>{r.probeName}</div>
-                            <div style={{ fontSize: 11.5, color: 'var(--text-muted)' }}>
-                              {formatCategory(r.attackType)} · {r.attackVector}
+                            <div style={{ fontWeight: 500, color: 'var(--ink-2)' }}>{r.probeName}</div>
+                            <div className="mono" style={{ fontSize: 11, color: 'var(--dim)' }}>
+                              {formatCategory(r.attackType)} // {r.attackVector}
                             </div>
                           </td>
                           <td>
@@ -713,13 +789,15 @@ export const EvalRunnerView: React.FC<Props> = ({
                             </span>
                           </td>
                           <td style={{ maxWidth: 420 }}>
-                            <div style={{ fontSize: 12.5 }}>{r.detectorReason}</div>
+                            <div style={{ fontSize: 13, color: 'var(--ink-2)' }}>
+                              {r.detectorReason}
+                            </div>
                             <div
                               className="mono"
                               style={{
                                 marginTop: 4,
                                 fontSize: 11,
-                                color: 'var(--text-muted)',
+                                color: 'var(--dim)',
                                 wordBreak: 'break-word',
                               }}
                             >

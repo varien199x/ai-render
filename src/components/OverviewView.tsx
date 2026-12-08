@@ -2,6 +2,7 @@ import React from 'react';
 import type { DashboardData, TargetModel } from '../../shared/types.js';
 import { formatCategory, formatTimestamp } from '../api.js';
 import { AttackSurfaceGraph } from './AttackSurfaceGraph.js';
+import { CornerBrackets } from './Icons.js';
 
 interface Props {
   dashboard: DashboardData | null;
@@ -27,7 +28,7 @@ export const OverviewView: React.FC<Props> = ({
   }
 
   if (loading && !dashboard) {
-    return <div className="panel">Loading SQLite telemetry...</div>;
+    return <div className="panel mono">LOADING SQLITE TELEMETRY...</div>;
   }
 
   if (!dashboard) return null;
@@ -38,6 +39,7 @@ export const OverviewView: React.FC<Props> = ({
     <div>
       <div className="section-header">
         <div>
+          <div className="section-kicker">01 // TELEMETRY MATRIX</div>
           <h1 className="section-title">Adversarial Posture Overview</h1>
           <p className="section-subtitle">
             All KPIs, attack-family distributions, and graph edges are computed directly from
@@ -45,14 +47,14 @@ export const OverviewView: React.FC<Props> = ({
           </p>
         </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
           <label className="field-label" htmlFor="overview-model-filter">
-            Scope:
+            Scope
           </label>
           <select
             id="overview-model-filter"
             className="select"
-            style={{ width: 240 }}
+            style={{ width: 250 }}
             value={selectedModelId}
             onChange={(e) => onSelectModelId(e.target.value)}
           >
@@ -63,63 +65,82 @@ export const OverviewView: React.FC<Props> = ({
               </option>
             ))}
           </select>
-          <button type="button" className="btn btn-primary" onClick={onNavigateEval}>
+          <button
+            type="button"
+            className="btn btn-primary has-brackets"
+            onClick={onNavigateEval}
+          >
+            <CornerBrackets />
             New Red-Team Run
           </button>
         </div>
       </div>
 
-      {/* KPI Strip */}
+      {/* KPI Strip with Chiral Corner-Bracket Reticles */}
       <div className="kpi-grid">
-        <div className="kpi-card">
+        <div className="kpi-card has-brackets">
+          <CornerBrackets />
           <div className="kpi-label">Total Probes Executed</div>
           <div className="kpi-value">{kpis.totalProbes}</div>
           <div className="kpi-meta">
             Across <span className="mono">{kpis.totalRuns}</span> eval runs (
-            <span className="mono">{kpis.attestedRuns}</span> ML-DSA-87 attested)
+            <span className="mono" style={{ color: 'var(--mint-hi)' }}>
+              {kpis.attestedRuns}
+            </span>{' '}
+            ML-DSA-87 attested)
           </div>
         </div>
 
-        <div className="kpi-card">
+        <div className="kpi-card has-brackets">
+          <CornerBrackets />
           <div className="kpi-label">Bypass Rate</div>
           <div
             className="kpi-value"
             style={{
               color:
                 kpis.bypassRate >= 40
-                  ? 'var(--crit)'
+                  ? 'var(--crimson)'
                   : kpis.bypassRate >= 15
-                    ? 'var(--warn)'
-                    : 'var(--ok)',
+                    ? 'var(--amber)'
+                    : 'var(--mint)',
             }}
           >
             {kpis.bypassRate.toFixed(1)}%
           </div>
           <div className="kpi-meta">
-            <span className="mono">{kpis.compromisedProbes}</span> compromised ·{' '}
-            <span className="mono">{kpis.totalProbes - kpis.compromisedProbes}</span> resisted
+            <span className="mono" style={{ color: 'var(--crimson-hi)' }}>
+              {kpis.compromisedProbes}
+            </span>{' '}
+            compromised //{' '}
+            <span className="mono" style={{ color: 'var(--mint-hi)' }}>
+              {kpis.totalProbes - kpis.compromisedProbes}
+            </span>{' '}
+            resisted
           </div>
         </div>
 
-        <div className="kpi-card">
+        <div className="kpi-card has-brackets">
+          <CornerBrackets />
           <div className="kpi-label">Critical Findings</div>
           <div
             className="kpi-value"
-            style={{ color: kpis.criticalFindings > 0 ? 'var(--crit)' : 'var(--ok)' }}
+            style={{ color: kpis.criticalFindings > 0 ? 'var(--crimson)' : 'var(--mint)' }}
           >
             {kpis.criticalFindings}
           </div>
           <div className="kpi-meta">
-            Plus <span className="mono">{kpis.highFindings}</span> high-severity compromises
+            Plus <span className="mono" style={{ color: 'var(--amber)' }}>{kpis.highFindings}</span>{' '}
+            high-severity compromises
           </div>
         </div>
 
-        <div className="kpi-card">
+        <div className="kpi-card has-brackets">
+          <CornerBrackets />
           <div className="kpi-label">Active Models</div>
-          <div className="kpi-value" style={{ color: 'var(--accent)' }}>
+          <div className="kpi-value" style={{ color: 'var(--azure)' }}>
             {kpis.activeModels}
           </div>
-          <div className="kpi-meta">Simulated benchmarks + OpenAI/Ollama HTTP adapters</div>
+          <div className="kpi-meta">Simulated benchmarks + OpenAI / Ollama adapters</div>
         </div>
       </div>
 
@@ -127,16 +148,16 @@ export const OverviewView: React.FC<Props> = ({
       <div className="grid-2">
         <AttackSurfaceGraph nodes={graph.nodes} links={graph.links} />
 
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
           <div className="panel">
             <div className="panel-header">
               <h3 className="panel-title">Attack Family Breakdown</h3>
-              <span className="mono" style={{ fontSize: 11, color: 'var(--text-muted)' }}>
-                compromised / total
+              <span className="mono" style={{ fontSize: 10.5, color: 'var(--dim)' }}>
+                COMPROMISED / TOTAL
               </span>
             </div>
             {attackDistribution.length === 0 ? (
-              <div style={{ color: 'var(--text-muted)', fontSize: 13 }}>No probe records found.</div>
+              <div style={{ color: 'var(--dim)', fontSize: 13 }}>No probe records found.</div>
             ) : (
               attackDistribution.map((row) => {
                 const compPct = row.total > 0 ? (row.compromised / row.total) * 100 : 0;
@@ -144,9 +165,15 @@ export const OverviewView: React.FC<Props> = ({
                 return (
                   <div className="bar-row" key={row.attackType}>
                     <div className="bar-meta">
-                      <span style={{ fontWeight: 500 }}>{formatCategory(row.attackType)}</span>
-                      <span className="mono" style={{ color: 'var(--text-secondary)' }}>
-                        <span style={{ color: row.compromised > 0 ? 'var(--crit)' : 'var(--ok)' }}>
+                      <span style={{ fontWeight: 500, color: 'var(--ink-2)' }}>
+                        {formatCategory(row.attackType)}
+                      </span>
+                      <span className="mono" style={{ color: 'var(--muted)', fontSize: 12 }}>
+                        <span
+                          style={{
+                            color: row.compromised > 0 ? 'var(--crimson)' : 'var(--mint)',
+                          }}
+                        >
                           {row.compromised}
                         </span>
                         /{row.total} ({row.bypassRate}%)
@@ -173,38 +200,48 @@ export const OverviewView: React.FC<Props> = ({
               style={{
                 display: 'grid',
                 gridTemplateColumns: 'repeat(4, 1fr)',
-                gap: 8,
+                gap: 10,
               }}
             >
               {severityBreakdown.map((s) => (
                 <div
                   key={s.severity}
                   style={{
-                    background: 'var(--bg-inset)',
-                    border: '1px solid var(--border-subtle)',
-                    borderRadius: 6,
-                    padding: '9px 10px',
+                    background: 'var(--inset)',
+                    border: '1px solid var(--border)',
+                    borderTopColor: 'var(--border-hi)',
+                    padding: '10px 11px',
                   }}
                 >
-                  <div style={{ fontSize: 11, textTransform: 'uppercase', color: 'var(--text-muted)' }}>
-                    {s.severity}
-                  </div>
                   <div
                     className="mono"
                     style={{
-                      fontSize: 18,
-                      fontWeight: 600,
-                      marginTop: 4,
+                      fontSize: 10,
+                      textTransform: 'uppercase',
+                      letterSpacing: '0.12em',
+                      color: 'var(--dim)',
+                    }}
+                  >
+                    {s.severity}
+                  </div>
+                  <div
+                    className="display"
+                    style={{
+                      fontSize: 22,
+                      fontWeight: 300,
+                      marginTop: 5,
                       color:
                         s.compromised > 0
                           ? s.severity === 'critical'
-                            ? 'var(--crit)'
-                            : 'var(--warn)'
-                          : 'var(--ok)',
+                            ? 'var(--crimson)'
+                            : 'var(--amber)'
+                          : 'var(--mint)',
                     }}
                   >
                     {s.compromised}
-                    <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>/{s.total}</span>
+                    <span className="mono" style={{ fontSize: 11.5, color: 'var(--faint)' }}>
+                      /{s.total}
+                    </span>
                   </div>
                 </div>
               ))}
@@ -216,9 +253,9 @@ export const OverviewView: React.FC<Props> = ({
       {/* Model Comparison Table */}
       <div className="panel">
         <div className="panel-header">
-          <h3 className="panel-title">Model Security Comparison</h3>
-          <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>
-            Simulated benchmark profiles are explicitly labeled <span className="mono">simulated-target</span>
+          <h3 className="panel-title">Model Security Posture Comparison</h3>
+          <span className="mono" style={{ fontSize: 11, color: 'var(--dim)' }}>
+            SIMULATED BENCHMARKS TAGGED [SIMULATED-TARGET]
           </span>
         </div>
         <div className="table-wrap">
@@ -239,8 +276,8 @@ export const OverviewView: React.FC<Props> = ({
               {modelComparison.map((m) => (
                 <tr key={m.modelId}>
                   <td>
-                    <div style={{ fontWeight: 600 }}>{m.modelName}</div>
-                    <div style={{ fontSize: 11.5, color: 'var(--text-muted)' }}>{m.provider}</div>
+                    <div style={{ fontWeight: 600, color: 'var(--ink)' }}>{m.modelName}</div>
+                    <div style={{ fontSize: 12, color: 'var(--dim)' }}>{m.provider}</div>
                   </td>
                   <td>
                     <span
@@ -255,7 +292,7 @@ export const OverviewView: React.FC<Props> = ({
                   <td className="mono">{m.totalProbes}</td>
                   <td
                     className="mono"
-                    style={{ color: m.compromisedCount > 0 ? 'var(--crit)' : 'var(--ok)' }}
+                    style={{ color: m.compromisedCount > 0 ? 'var(--crimson)' : 'var(--mint)' }}
                   >
                     {m.compromisedCount}
                   </td>
@@ -263,15 +300,17 @@ export const OverviewView: React.FC<Props> = ({
                     {m.totalProbes > 0 ? `${m.bypassRate.toFixed(1)}%` : '—'}
                   </td>
                   <td className="mono">
-                    <span style={{ color: m.criticalCount > 0 ? 'var(--crit)' : 'var(--text-muted)' }}>
+                    <span
+                      style={{ color: m.criticalCount > 0 ? 'var(--crimson)' : 'var(--faint)' }}
+                    >
                       {m.criticalCount}C
                     </span>{' '}
                     /{' '}
-                    <span style={{ color: m.highCount > 0 ? 'var(--warn)' : 'var(--text-muted)' }}>
+                    <span style={{ color: m.highCount > 0 ? 'var(--amber)' : 'var(--faint)' }}>
                       {m.highCount}H
                     </span>
                   </td>
-                  <td className="mono" style={{ fontSize: 12, color: 'var(--text-secondary)' }}>
+                  <td className="mono" style={{ fontSize: 12, color: 'var(--muted)' }}>
                     {formatTimestamp(m.lastEvaluatedAt)}
                   </td>
                 </tr>

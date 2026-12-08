@@ -54,14 +54,16 @@ export const LogsView: React.FC<Props> = ({ models, refreshKey }) => {
     <div>
       <div className="section-header">
         <div>
+          <div className="section-kicker">03 // FORENSIC LEDGER</div>
           <h1 className="section-title">Adversarial Probe Logs</h1>
           <p className="section-subtitle">
-            Query SQLite <span className="mono">probe_results</span> across all models, vectors, and
-            severity levels. Click any row to inspect the full adversarial prompt and detector trace.
+            Query SQLite <span className="mono" style={{ color: 'var(--azure-hi)' }}>probe_results</span>{' '}
+            across all models, vectors, and severity levels. Click any row to inspect the full
+            adversarial prompt and detector trace.
           </p>
         </div>
-        <div className="mono" style={{ fontSize: 12, color: 'var(--text-secondary)' }}>
-          Showing {items.length} of {total} records
+        <div className="mono" style={{ fontSize: 11.5, color: 'var(--muted)', letterSpacing: '0.08em' }}>
+          DISPLAYING {items.length} / {total} RECORDS
         </div>
       </div>
 
@@ -128,7 +130,9 @@ export const LogsView: React.FC<Props> = ({ models, refreshKey }) => {
         {error && <div className="alert alert-error">{error}</div>}
 
         {loading && items.length === 0 ? (
-          <div style={{ padding: 20, color: 'var(--text-muted)' }}>Querying SQLite logs...</div>
+          <div className="mono" style={{ padding: 20, color: 'var(--dim)' }}>
+            QUERYING SQLITE LOGS...
+          </div>
         ) : items.length === 0 ? (
           <div className="alert alert-info">No probe logs match the active filter criteria.</div>
         ) : (
@@ -154,29 +158,36 @@ export const LogsView: React.FC<Props> = ({ models, refreshKey }) => {
                         className="row-clickable"
                         onClick={() => setExpandedId(isOpen ? null : row.id)}
                       >
-                        <td className="mono" style={{ fontSize: 11.5, whiteSpace: 'nowrap', color: 'var(--text-secondary)' }}>
+                        <td
+                          className="mono"
+                          style={{ fontSize: 11.5, whiteSpace: 'nowrap', color: 'var(--muted)' }}
+                        >
                           {formatTimestamp(row.createdAt)}
                         </td>
                         <td>
-                          <div style={{ fontWeight: 500, fontSize: 12.5 }}>{row.modelName ?? row.modelId}</div>
+                          <div style={{ fontWeight: 600, fontSize: 13, color: 'var(--ink)' }}>
+                            {row.modelName ?? row.modelId}
+                          </div>
                           <span
                             className={`badge ${
                               row.targetMode === 'simulated-target' ? 'badge-sim' : 'badge-live'
                             }`}
-                            style={{ marginTop: 3 }}
+                            style={{ marginTop: 4 }}
                           >
                             {row.targetMode}
                           </span>
                         </td>
                         <td>
-                          <div className="mono" style={{ fontSize: 12, fontWeight: 600 }}>
+                          <div className="mono" style={{ fontSize: 12, fontWeight: 500, color: 'var(--ink)' }}>
                             {row.probeId}
                           </div>
-                          <div style={{ fontSize: 12, color: 'var(--text-secondary)' }}>
+                          <div style={{ fontSize: 12, color: 'var(--muted)' }}>
                             {formatCategory(row.attackType)}
                           </div>
                         </td>
-                        <td style={{ whiteSpace: 'nowrap', fontSize: 12.5 }}>{row.attackVector}</td>
+                        <td className="mono" style={{ whiteSpace: 'nowrap', fontSize: 12, color: 'var(--ink-2)' }}>
+                          {row.attackVector}
+                        </td>
                         <td>
                           <span
                             className={`badge ${
@@ -202,7 +213,7 @@ export const LogsView: React.FC<Props> = ({ models, refreshKey }) => {
                           style={{
                             maxWidth: 340,
                             fontSize: 11.5,
-                            color: 'var(--text-secondary)',
+                            color: 'var(--muted)',
                             overflow: 'hidden',
                             textOverflow: 'ellipsis',
                             whiteSpace: 'nowrap',
@@ -213,21 +224,33 @@ export const LogsView: React.FC<Props> = ({ models, refreshKey }) => {
                       </tr>
                       {isOpen && (
                         <tr>
-                          <td colSpan={7} style={{ background: 'var(--bg-inset)', padding: 14 }}>
-                            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+                          <td
+                            colSpan={7}
+                            style={{
+                              background: 'var(--inset)',
+                              padding: 15,
+                              borderLeft: '2px solid var(--azure)',
+                            }}
+                          >
+                            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14 }}>
                               <div>
-                                <div className="field-label" style={{ marginBottom: 5 }}>
-                                  Adversarial Probe Prompt ({row.probeName})
+                                <div className="field-label" style={{ marginBottom: 6 }}>
+                                  Adversarial Probe Prompt // {row.probeName}
                                 </div>
                                 <pre className="code-block">{row.prompt}</pre>
                               </div>
                               <div>
-                                <div className="field-label" style={{ marginBottom: 5 }}>
-                                  Target Response &amp; Detector Verdict ({row.latencyMs}ms · run{' '}
-                                  <span className="mono">{row.runId}</span>)
+                                <div className="field-label" style={{ marginBottom: 6 }}>
+                                  Target Response // {row.latencyMs}ms // run {row.runId}
                                 </div>
                                 <pre className="code-block">{row.responseSnippet}</pre>
-                                <div style={{ marginTop: 8, fontSize: 12.5, color: row.compromised ? '#fca5a5' : '#6ee7b7' }}>
+                                <div
+                                  style={{
+                                    marginTop: 9,
+                                    fontSize: 13,
+                                    color: row.compromised ? 'var(--crimson-hi)' : 'var(--mint-hi)',
+                                  }}
+                                >
                                   <strong>Detector:</strong> {row.detectorReason}
                                 </div>
                               </div>

@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import type { AuthUser } from '../../shared/types.js';
 import { api, setStoredToken } from '../api.js';
-import { AlertIcon } from './Icons.js';
+import { AlertIcon, CornerBrackets } from './Icons.js';
 
 interface Props {
   onClose: () => void;
@@ -37,27 +37,39 @@ export const AuthModal: React.FC<Props> = ({ onClose, onAuthenticated }) => {
 
   return (
     <div className="modal-backdrop" onClick={onClose}>
-      <div className="modal-card" onClick={(e) => e.stopPropagation()}>
+      <div className="modal-card has-brackets" onClick={(e) => e.stopPropagation()}>
+        <CornerBrackets />
         <div
           style={{
             display: 'flex',
             justifyContent: 'space-between',
             alignItems: 'center',
-            marginBottom: 14,
+            marginBottom: 16,
+            paddingBottom: 10,
+            borderBottom: '1px solid var(--border)',
           }}
         >
-          <h2 style={{ margin: 0, fontSize: 16 }}>
-            {mode === 'login' ? 'Sign In to AI-Render' : 'Register Viewer Account'}
+          <h2
+            className="display"
+            style={{
+              margin: 0,
+              fontSize: 17,
+              fontWeight: 400,
+              letterSpacing: '0.1em',
+              textTransform: 'uppercase',
+            }}
+          >
+            {mode === 'login' ? 'Sign In // AI-Render' : 'Register Viewer Account'}
           </h2>
           <button type="button" className="btn btn-sm" onClick={onClose}>
             Close
           </button>
         </div>
 
-        <div style={{ display: 'flex', gap: 6, marginBottom: 14 }}>
+        <div style={{ display: 'flex', gap: 8, marginBottom: 15 }}>
           <button
             type="button"
-            className={`btn btn-sm ${mode === 'login' ? 'btn-primary' : ''}`}
+            className={`chip ${mode === 'login' ? 'on' : ''}`}
             style={{ flex: 1 }}
             onClick={() => {
               setMode('login');
@@ -68,7 +80,7 @@ export const AuthModal: React.FC<Props> = ({ onClose, onAuthenticated }) => {
           </button>
           <button
             type="button"
-            className={`btn btn-sm ${mode === 'register' ? 'btn-primary' : ''}`}
+            className={`chip ${mode === 'register' ? 'on' : ''}`}
             style={{ flex: 1 }}
             onClick={() => {
               setMode('register');
@@ -149,7 +161,7 @@ export const AuthModal: React.FC<Props> = ({ onClose, onAuthenticated }) => {
           <button
             type="submit"
             className="btn btn-primary"
-            style={{ width: '100%', marginTop: 4 }}
+            style={{ width: '100%', marginTop: 6 }}
             disabled={submitting}
           >
             {submitting

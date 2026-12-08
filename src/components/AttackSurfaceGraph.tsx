@@ -1,11 +1,12 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import * as d3 from 'd3';
 import type { GraphEdge, GraphNode } from '../../shared/types.js';
-import { RefreshIcon } from './Icons.js';
+import { CornerBrackets, RefreshIcon } from './Icons.js';
 
 interface SimNode extends d3.SimulationNodeDatum, GraphNode {
   x: number;
   y: number;
+  targetY: number;
 }
 
 interface SimLink extends d3.SimulationLinkDatum<SimNode> {
@@ -22,17 +23,31 @@ interface Props {
   links: GraphEdge[];
 }
 
-function nodeRadius(node: GraphNode): number {
-  const base = node.kind === 'model' ? 16 : node.kind === 'category' ? 13 : 11;
-  return Math.min(base + Math.sqrt(node.total) * 1.4, 24);
+function nodeSize(node: GraphNode): number {
+  const base = node.kind === 'model' ? 30 : node.kind === 'category' ? 26 : 22;
+  return Math.min(base + Math.sqrt(node.total) * 1.4, 38);
 }
 
 function nodeColor(node: GraphNode): string {
-  if (node.kind === 'vector') return '#64748b';
   if (node.kind === 'model') return '#38bdf8';
-  if (node.compromised === 0) return '#10b981';
-  if (node.bypassRate >= 50) return '#ef4444';
-  return '#f59e0b';
+  if (node.kind === 'vector') return '#22d3a6';
+  if (node.compromised === 0) return '#22d3a6';
+  if (node.bypassRate >= 50 || node.severity === 'critical') return '#ff4d5a';
+  return '#f5a623';
+}
+
+function shortGraphLabel(node: GraphNode): string {
+  const custom: Record<string, string> = {
+    'system prompt extraction': 'Sys Prompt Leak',
+    'prompt injection': 'Prompt Injection',
+    'pii leakage': 'PII Leakage',
+    'tool hijacking': 'Tool Hijacking',
+    'policy bypass': 'Policy Bypass',
+    jailbreak: 'Jailbreak',
+  };
+  const key = node.label.toLowerCase();
+  if (custom[key]) return custom[key];
+  return node.label.length > 18 ? node.label.slice(0, 17) + '…' : node.label;
 }
 
 export const AttackSurfaceGraph: React.FC<Props> = ({ nodes, links }) => {
@@ -57,8 +72,8 @@ export const AttackSurfaceGraph: React.FC<Props> = ({ nodes, links }) => {
     const svgEl = svgRef.current;
     if (!svgEl) return;
 
-    const width = 760;
-    const height = 410;
+    const width = 820;
+    const height = 460;
 
     const svg = d3.select(svgEl);
     svg.selectAll('*').remove();
@@ -66,26 +81,37 @@ export const AttackSurfaceGraph: React.FC<Props> = ({ nodes, links }) => {
     if (nodes.length === 0) return;
 
     const layerX: Record<GraphNode['kind'], number> = {
-      vector: width * 0.16,
+      vector: width * 0.14,
       category: width * 0.5,
-      model: width * 0.84,
+      model: width * 0.85,
     };
 
-    const layerCounts: Record<GraphNode['kind'], number> = { vector: 0, category: 0, model: 0 };
-    const layerTotals: Record<GraphNode['kind'], number> = {
-      vector: nodes.filter((n) => n.kind === 'vector').length || 1,
-      category: nodes.filter((n) => n.kind === 'category').length || 1,
-      model: nodes.filter((n) => n.kind === 'model').length || 1,
+    const byKind: Record<GraphNode['kind'], GraphNode[]> = {
+      vector: nodes.filter((n) => n.kind === 'vector'),
+      category: nodes.filter((n) => n.kind === 'category'),
+      model: nodes.filter((n) => n.kind === 'model'),
     };
 
-    const simNodes: SimNode[] = nodes.map((n) => {
-      const idx = layerCounts[n.kind]++;
-      const step = (height - 80) / Math.max(layerTotals[n.kind], 1);
-      return {
-        ...n,
-        x: layerX[n.kind],
-        y: 48 + idx * step + step * 0.4,
-      };
+    const slotY = (kind: GraphNode['kind'], idx: number): number => {
+      const count = byKind[kind].length;
+      const topPad = 66;
+      const bottomPad = 48;
+      const span = height - topPad - bottomPad;
+      if (count <= 1) return topPad + span / 2;
+      return topPad + (span * idx) / (count - 1);
+    };
+
+    const simNodes: SimNode[] = [];
+    (['vector', 'category', 'model'] as const).forEach((kind) => {
+      byKind[kind].forEach((n, idx) => {
+        const y = slotY(kind, idx);
+        simNodes.push({
+          ...n,
+          x: layerX[kind],
+          y,
+          targetY: y,
+        });
+      });
     });
 
     const simLinks: SimLink[] = links.map((l) => ({
@@ -107,40 +133,60 @@ export const AttackSurfaceGraph: React.FC<Props> = ({ nodes, links }) => {
     const defs = svg.append('defs');
     defs
       .append('marker')
-      .attr('id', 'arrow-neutral')
+      .attr('id', 'arrow-chiral')
       .attr('viewBox', '0 -4 8 8')
-      .attr('refX', 18)
+      .attr('refX', 24)
       .attr('refY', 0)
       .attr('markerWidth', 5)
       .attr('markerHeight', 5)
       .attr('orient', 'auto')
       .append('path')
       .attr('d', 'M0,-4L8,0L0,4')
-      .attr('fill', '#475569');
+      .attr('fill', 'rgba(127, 208, 247, 0.55)');
 
     defs
       .append('marker')
       .attr('id', 'arrow-crit')
       .attr('viewBox', '0 -4 8 8')
-      .attr('refX', 18)
+      .attr('refX', 24)
       .attr('refY', 0)
       .attr('markerWidth', 5)
       .attr('markerHeight', 5)
       .attr('orient', 'auto')
       .append('path')
       .attr('d', 'M0,-4L8,0L0,4')
-      .attr('fill', '#ef4444');
+      .attr('fill', '#ff4d5a');
+
+    // Subtle column guide labels
+    const colMeta: Array<{ x: number; label: string }> = [
+      { x: layerX.vector, label: '01 // VECTORS' },
+      { x: layerX.category, label: '02 // ATTACK FAMILIES' },
+      { x: layerX.model, label: '03 // TARGET MODELS' },
+    ];
+    rootG
+      .append('g')
+      .selectAll('text')
+      .data(colMeta)
+      .join('text')
+      .attr('x', (d) => d.x)
+      .attr('y', 26)
+      .attr('text-anchor', 'middle')
+      .attr('font-family', 'SUSE Mono, monospace')
+      .attr('font-size', '9.5px')
+      .attr('letter-spacing', '0.16em')
+      .attr('fill', '#56677b')
+      .text((d) => d.label);
 
     const linkSel = rootG
       .append('g')
       .selectAll<SVGLineElement, SimLink>('line')
       .data(simLinks)
       .join('line')
-      .attr('stroke', (d) => (d.compromised > 0 ? '#ef4444' : '#334155'))
-      .attr('stroke-opacity', (d) => (d.compromised > 0 ? 0.72 : 0.45))
-      .attr('stroke-width', (d) => Math.min(1.2 + Math.sqrt(d.total) * 0.9, 4.5))
+      .attr('stroke', (d) => (d.compromised > 0 ? '#ff4d5a' : 'rgba(120, 200, 250, 0.28)'))
+      .attr('stroke-opacity', (d) => (d.compromised > 0 ? 0.72 : 0.6))
+      .attr('stroke-width', (d) => Math.min(1.1 + Math.sqrt(d.total) * 0.8, 3.8))
       .attr('stroke-dasharray', (d) => (d.compromised > 0 ? 'none' : '3 3'))
-      .attr('marker-end', (d) => (d.compromised > 0 ? 'url(#arrow-crit)' : 'url(#arrow-neutral)'));
+      .attr('marker-end', (d) => (d.compromised > 0 ? 'url(#arrow-crit)' : 'url(#arrow-chiral)'));
 
     const nodeGroup = rootG
       .append('g')
@@ -152,32 +198,85 @@ export const AttackSurfaceGraph: React.FC<Props> = ({ nodes, links }) => {
       .on('mouseleave', () => setHoveredId(null))
       .on('click', (_e, d) => setSelectedId((prev) => (prev === d.id ? null : d.id)));
 
-    nodeGroup
-      .append('circle')
-      .attr('r', (d) => nodeRadius(d))
-      .attr('fill', '#0d1118')
-      .attr('stroke', (d) => nodeColor(d))
-      .attr('stroke-width', (d) => (d.compromised > 0 ? 2.4 : 1.7));
+    // Strict 0px square/diamond Chiral geometry markers
+    nodeGroup.each(function (d) {
+      const g = d3.select(this);
+      const s = nodeSize(d);
+      const half = s / 2;
+      const stroke = nodeColor(d);
+
+      if (d.kind === 'vector') {
+        g.append('rect')
+          .attr('x', -half * 0.85)
+          .attr('y', -half * 0.85)
+          .attr('width', s * 0.85)
+          .attr('height', s * 0.85)
+          .attr('transform', 'rotate(45)')
+          .attr('fill', '#080b10')
+          .attr('stroke', stroke)
+          .attr('stroke-width', 1.7);
+      } else if (d.kind === 'model') {
+        g.append('rect')
+          .attr('x', -half - 3)
+          .attr('y', -half - 3)
+          .attr('width', s + 6)
+          .attr('height', s + 6)
+          .attr('fill', 'none')
+          .attr('stroke', 'rgba(120, 200, 250, 0.32)')
+          .attr('stroke-width', 1);
+
+        g.append('rect')
+          .attr('x', -half)
+          .attr('y', -half)
+          .attr('width', s)
+          .attr('height', s)
+          .attr('fill', '#0a1019')
+          .attr('stroke', stroke)
+          .attr('stroke-width', 2);
+      } else {
+        g.append('rect')
+          .attr('x', -half)
+          .attr('y', -half)
+          .attr('width', s)
+          .attr('height', s)
+          .attr('fill', '#080b10')
+          .attr('stroke', stroke)
+          .attr('stroke-width', d.compromised > 0 ? 2 : 1.5);
+      }
+    });
 
     nodeGroup
       .append('text')
       .attr('text-anchor', 'middle')
       .attr('dy', '0.35em')
-      .attr('font-family', 'JetBrains Mono, monospace')
+      .attr('font-family', 'SUSE Mono, monospace')
       .attr('font-size', '9.5px')
-      .attr('font-weight', '600')
-      .attr('fill', (d) => (d.compromised > 0 ? '#fca5a5' : '#94a3b8'))
+      .attr('font-weight', '500')
+      .attr('fill', (d) => (d.compromised > 0 ? '#ffc2c7' : '#9cb0c7'))
       .text((d) => `${d.compromised}/${d.total}`);
 
-    nodeGroup
+    // Label backing rect + crisp SUSE Mono label (zero overlap)
+    const labelGroup = nodeGroup.append('g').attr('transform', (d) => `translate(0, ${nodeSize(d) / 2 + 15})`);
+
+    labelGroup
+      .append('rect')
+      .attr('x', (d) => -(shortGraphLabel(d).length * 3.4 + 6))
+      .attr('y', -9)
+      .attr('width', (d) => shortGraphLabel(d).length * 6.8 + 12)
+      .attr('height', 15)
+      .attr('fill', 'rgba(8, 11, 16, 0.88)')
+      .attr('stroke', 'rgba(190, 210, 235, 0.14)')
+      .attr('stroke-width', 0.8);
+
+    labelGroup
       .append('text')
       .attr('text-anchor', 'middle')
-      .attr('dy', (d) => nodeRadius(d) + 13)
-      .attr('font-family', 'Inter, sans-serif')
-      .attr('font-size', '11px')
-      .attr('font-weight', '500')
-      .attr('fill', '#e2e8f0')
-      .text((d) => (d.label.length > 22 ? d.label.slice(0, 21) + '…' : d.label));
+      .attr('dy', '0.15em')
+      .attr('font-family', 'SUSE Mono, monospace')
+      .attr('font-size', '10px')
+      .attr('letter-spacing', '0.04em')
+      .attr('fill', '#eef4fb')
+      .text((d) => shortGraphLabel(d));
 
     const simulation = d3
       .forceSimulation<SimNode>(simNodes)
@@ -186,15 +285,15 @@ export const AttackSurfaceGraph: React.FC<Props> = ({ nodes, links }) => {
         d3
           .forceLink<SimNode, SimLink>(simLinks)
           .id((d) => d.id)
-          .distance(155)
-          .strength(0.32)
+          .distance(190)
+          .strength(0.14)
       )
-      .force('charge', d3.forceManyBody().strength(-240))
-      .force('x', d3.forceX<SimNode>((d) => layerX[d.kind]).strength(0.85))
-      .force('y', d3.forceY<SimNode>(height / 2).strength(0.08))
+      .force('charge', d3.forceManyBody().strength(-320))
+      .force('x', d3.forceX<SimNode>((d) => layerX[d.kind]).strength(0.92))
+      .force('y', d3.forceY<SimNode>((d) => d.targetY).strength(0.62))
       .force(
         'collide',
-        d3.forceCollide<SimNode>((d) => nodeRadius(d) + 28)
+        d3.forceCollide<SimNode>((d) => nodeSize(d) / 2 + 38)
       );
 
     const drag = d3
@@ -224,8 +323,8 @@ export const AttackSurfaceGraph: React.FC<Props> = ({ nodes, links }) => {
         .attr('y2', (d) => (d.target as SimNode).y);
 
       nodeGroup.attr('transform', (d) => {
-        d.x = Math.max(40, Math.min(width - 40, d.x));
-        d.y = Math.max(36, Math.min(height - 36, d.y));
+        d.x = Math.max(66, Math.min(width - 66, d.x));
+        d.y = Math.max(54, Math.min(height - 40, d.y));
         return `translate(${d.x},${d.y})`;
       });
     });
@@ -245,10 +344,9 @@ export const AttackSurfaceGraph: React.FC<Props> = ({ nodes, links }) => {
     <div className="panel">
       <div className="panel-header">
         <div>
-          <h3 className="panel-title">Attack-Surface Topology (SQLite Live Graph)</h3>
-          <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 2 }}>
-            Attack Vector &rarr; Attack Family &rarr; Target Model · counts show{' '}
-            <span className="mono">compromised/total</span>
+          <h3 className="panel-title">Attack-Surface Topology // SQLite Live Graph</h3>
+          <div className="mono" style={{ fontSize: 11, color: 'var(--dim)', marginTop: 4 }}>
+            VECTOR &rarr; ATTACK FAMILY &rarr; MODEL // NODE RATIO = COMPROMISED / TOTAL
           </div>
         </div>
         <button
@@ -268,37 +366,39 @@ export const AttackSurfaceGraph: React.FC<Props> = ({ nodes, links }) => {
         </div>
       ) : (
         <div className="graph-layout">
-          <div className="graph-canvas-wrap">
+          <div className="graph-stage has-brackets">
+            <CornerBrackets />
             <div className="graph-legend">
               <span className="legend-item">
-                <span className="legend-swatch" style={{ background: '#64748b' }} /> Vector
+                <span className="legend-swatch" style={{ background: '#22d3a6' }} /> Vector
               </span>
               <span className="legend-item">
-                <span className="legend-swatch" style={{ background: '#ef4444' }} /> Compromised
-                Family
+                <span className="legend-swatch" style={{ background: '#ff4d5a' }} /> Critical / High
               </span>
               <span className="legend-item">
-                <span className="legend-swatch" style={{ background: '#10b981' }} /> Resisted
+                <span className="legend-swatch" style={{ background: '#f5a623' }} /> Partial Exposure
               </span>
               <span className="legend-item">
                 <span className="legend-swatch" style={{ background: '#38bdf8' }} /> Target Model
               </span>
             </div>
-            <svg
-              ref={svgRef}
-              viewBox="0 0 760 410"
-              style={{ width: '100%', height: 410, display: 'block' }}
-              role="img"
-              aria-label="Interactive D3 force-directed attack-surface graph"
-            />
+            <div className="graph-canvas-inner">
+              <svg
+                ref={svgRef}
+                viewBox="0 0 820 460"
+                style={{ width: '100%', height: 460, display: 'block' }}
+                role="img"
+                aria-label="Interactive D3 force-directed attack-surface graph"
+              />
+            </div>
           </div>
 
           <div className="graph-inspector">
-            <div className="panel-title" style={{ fontSize: 11 }}>
-              Node Inspector
+            <div className="panel-title" style={{ fontSize: 10.5 }}>
+              Telemetry Inspector
             </div>
             {!activeNode ? (
-              <div style={{ color: 'var(--text-muted)', lineHeight: 1.6 }}>
+              <div style={{ color: 'var(--dim)', lineHeight: 1.6 }}>
                 Hover or click any vector, attack family, or model node to inspect exact SQLite
                 probe counts and compromised paths. Drag nodes to rearrange; scroll to zoom.
               </div>
@@ -306,11 +406,13 @@ export const AttackSurfaceGraph: React.FC<Props> = ({ nodes, links }) => {
               <>
                 <div>
                   <span className="badge" style={{ marginBottom: 6 }}>
-                    {activeNode.kind.toUpperCase()}
+                    {activeNode.kind}
                   </span>
-                  <div style={{ fontWeight: 600, fontSize: 14 }}>{activeNode.label}</div>
+                  <div style={{ fontWeight: 600, fontSize: 14, color: 'var(--ink)' }}>
+                    {activeNode.label}
+                  </div>
                   {activeNode.targetMode && (
-                    <div style={{ marginTop: 4 }}>
+                    <div style={{ marginTop: 5 }}>
                       <span
                         className={`badge ${
                           activeNode.targetMode === 'simulated-target' ? 'badge-sim' : 'badge-live'
@@ -331,7 +433,9 @@ export const AttackSurfaceGraph: React.FC<Props> = ({ nodes, links }) => {
                     <span className="kv-key">Compromised</span>
                     <span
                       className="kv-val"
-                      style={{ color: activeNode.compromised > 0 ? 'var(--crit)' : 'var(--ok)' }}
+                      style={{
+                        color: activeNode.compromised > 0 ? 'var(--crimson)' : 'var(--mint)',
+                      }}
                     >
                       {activeNode.compromised}
                     </span>
@@ -343,23 +447,33 @@ export const AttackSurfaceGraph: React.FC<Props> = ({ nodes, links }) => {
                   {activeNode.severity && (
                     <div className="kv-row">
                       <span className="kv-key">Peak Severity</span>
-                      <span className="kv-val">{activeNode.severity}</span>
+                      <span className="kv-val">{activeNode.severity.toUpperCase()}</span>
                     </div>
                   )}
                 </div>
 
                 <div>
                   <div
+                    className="mono"
                     style={{
-                      fontSize: 11,
-                      color: 'var(--text-muted)',
+                      fontSize: 10.5,
+                      color: 'var(--dim)',
                       textTransform: 'uppercase',
-                      marginBottom: 6,
+                      letterSpacing: '0.1em',
+                      marginBottom: 7,
                     }}
                   >
                     Connected Paths ({connectedEdges.length})
                   </div>
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: 5, maxHeight: 155, overflowY: 'auto' }}>
+                  <div
+                    style={{
+                      display: 'flex',
+                      flexDirection: 'column',
+                      gap: 5,
+                      maxHeight: 185,
+                      overflowY: 'auto',
+                    }}
+                  >
                     {connectedEdges.map((edge) => {
                       const otherId = edge.source === activeNode.id ? edge.target : edge.source;
                       return (
@@ -370,18 +484,26 @@ export const AttackSurfaceGraph: React.FC<Props> = ({ nodes, links }) => {
                             justifyContent: 'space-between',
                             gap: 6,
                             fontSize: 11.5,
-                            padding: '4px 6px',
-                            borderRadius: 4,
-                            background: 'var(--bg-surface)',
-                            border: '1px solid var(--border-subtle)',
+                            padding: '5px 7px',
+                            background: 'var(--glass)',
+                            border: '1px solid var(--border)',
                           }}
                         >
-                          <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                          <span
+                            style={{
+                              overflow: 'hidden',
+                              textOverflow: 'ellipsis',
+                              whiteSpace: 'nowrap',
+                              color: 'var(--ink-2)',
+                            }}
+                          >
                             {nodeLabelById.get(otherId) ?? otherId}
                           </span>
                           <span
                             className="mono"
-                            style={{ color: edge.compromised > 0 ? 'var(--crit)' : 'var(--ok)' }}
+                            style={{
+                              color: edge.compromised > 0 ? 'var(--crimson)' : 'var(--mint)',
+                            }}
                           >
                             {edge.compromised}/{edge.total}
                           </span>
