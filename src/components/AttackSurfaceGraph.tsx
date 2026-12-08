@@ -47,7 +47,7 @@ function shortGraphLabel(node: GraphNode): string {
   };
   const key = node.label.toLowerCase();
   if (custom[key]) return custom[key];
-  return node.label.length > 18 ? node.label.slice(0, 17) + '…' : node.label;
+  return node.label.length > 24 ? node.label.slice(0, 23) + '…' : node.label;
 }
 
 export const AttackSurfaceGraph: React.FC<Props> = ({ nodes, links }) => {
@@ -82,8 +82,8 @@ export const AttackSurfaceGraph: React.FC<Props> = ({ nodes, links }) => {
 
     const layerX: Record<GraphNode['kind'], number> = {
       vector: width * 0.14,
-      category: width * 0.5,
-      model: width * 0.85,
+      category: width * 0.49,
+      model: width * 0.81,
     };
 
     const byKind: Record<GraphNode['kind'], GraphNode[]> = {
